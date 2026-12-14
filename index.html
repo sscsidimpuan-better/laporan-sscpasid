@@ -1,44 +1,1542 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" translate="no">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sistem Administrasi SSC Padangsidimpuan</title>
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            background-color: #f4f4f9;
-        }
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
+    <title>Laporan Siswa – SSC Padangsidimpuan</title>
+    <meta name="description" content="Laporan presensi, nilai try out, dan pembayaran siswa SSC Padangsidimpuan untuk orang tua.">
+    <meta name="theme-color" content="#004030">
+    <meta property="og:title" content="Laporan Siswa – SSC Padangsidimpuan">
+    <meta property="og:description" content="Presensi · Nilai Try Out · Pembayaran. Masuk dengan kode akses dari admin.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+    :root {
+        --dark-green: #004030;
+        --teal: #4A9782;
+        --beige: #DCD0A8;
+        --cream: #FFF9E5;
+        --text-dark: #222;
+        --text-muted: #5f6b66;
 
-        .iframe-wrapper {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100vh;
-            height: 100dvh;
-            -webkit-overflow-scrolling: touch;
+        /* Warna seri grafik (urutan tetap, divalidasi aman buta warna) */
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
+        --series-4: #f2a600;
+        --series-5: #ee7fac;
+        --series-6: #008a17;
+        --series-7: #6a4ce2;
+        --series-8: #ec4647;
+    }
+
+    /* ==== 1. GLOBAL ==== */
+    body {
+        font-family: 'Product Sans', system-ui, -apple-system, sans-serif;
+        background-color: var(--cream);
+        color: var(--text-dark);
+        font-size: 1rem;
+        overscroll-behavior-y: none;
+    }
+
+    .bg-teal { background-color: var(--teal) !important; }
+    .bg-dark-green { background-color: var(--dark-green) !important; }
+    .text-teal { color: var(--teal) !important; }
+    .text-dark-green { color: var(--dark-green) !important; }
+    .card-custom { border-radius: 14px; }
+
+    /* ==== 2. HALAMAN DEPAN (KODE AKSES) ==== */
+    #akses-screen {
+        background:
+            radial-gradient(circle at 15% 20%, rgba(74, 151, 130, 0.18), transparent 45%),
+            radial-gradient(circle at 85% 80%, rgba(220, 208, 168, 0.45), transparent 50%),
+            var(--cream);
+    }
+    .akses-card { width: 100%; max-width: 440px; border-radius: 18px; }
+    .akses-logo {
+        width: 72px; height: 72px; border-radius: 50%;
+        background: var(--dark-green); color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 1rem; font-size: 2rem;
+        box-shadow: 0 6px 18px rgba(0, 64, 48, 0.25);
+    }
+    #input-kode {
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        letter-spacing: 0.2em; text-transform: uppercase; font-size: 1.25rem;
+        text-align: center;
+    }
+    #input-kode:focus, .form-control:focus, .form-select:focus {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 3px rgba(74, 151, 130, 0.2);
+    }
+
+    /* ==== 3. NAVBAR & SIDEBAR ==== */
+    .navbar-custom {
+        background-color: var(--dark-green);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    .sidebar {
+        background-color: var(--teal);
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        position: sticky;
+        top: 85px;
+    }
+    .sidebar .nav-link {
+        color: rgba(255, 255, 255, 0.88);
+        font-weight: 500;
+        padding: 12px 20px;
+        border-radius: 8px;
+        margin-bottom: 5px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active {
+        background-color: var(--dark-green);
+        color: white;
+    }
+
+    /* ==== 4. SECTION ==== */
+    .section { display: none; animation: fadeIn 0.4s ease-in-out; }
+    .section.active { display: block; }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .section-title {
+        color: var(--dark-green);
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        position: relative;
+        padding-bottom: 10px;
+    }
+    .section-title::after {
+        content: '';
+        position: absolute;
+        left: 0; bottom: 0;
+        width: 60px; height: 4px;
+        background-color: var(--teal);
+        border-radius: 2px;
+    }
+
+    /* ==== 5. TOMBOL ==== */
+    .btn-primary-custom {
+        background-color: var(--teal);
+        color: white; border: none; border-radius: 8px;
+        font-weight: 600; transition: all 0.3s ease;
+    }
+    .btn-primary-custom:hover:not(:disabled), .btn-primary-custom:focus-visible {
+        background-color: var(--dark-green); color: white;
+    }
+    .btn-secondary-custom {
+        background-color: #f1f3f5; color: var(--text-dark);
+        border: 1px solid #dee2e6; border-radius: 8px;
+        font-weight: 600; transition: all 0.3s ease;
+    }
+    .btn-secondary-custom:hover { background-color: var(--beige); color: var(--dark-green); }
+    .btn-outline-light-custom {
+        border: 1px solid rgba(255,255,255,0.5); color: #fff; border-radius: 8px;
+    }
+    .btn-outline-light-custom:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+    .card-click { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-click:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 20px rgba(0, 64, 48, 0.12);
+    }
+
+    /* ==== 6. IDENTITAS & STAT TILE ==== */
+    .identitas-card {
+        background: linear-gradient(135deg, var(--dark-green), var(--teal));
+        color: #fff; border-radius: 16px;
+    }
+    .identitas-avatar {
+        width: 64px; height: 64px; border-radius: 50%;
+        background: rgba(255,255,255,0.15);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.6rem; font-weight: 700; flex-shrink: 0;
+    }
+    .identitas-label { font-size: 0.75rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.05em; }
+    .identitas-nilai { font-weight: 600; }
+
+    .stat-tile { border-radius: 14px; border-left: 4px solid var(--teal) !important; }
+    .stat-tile .stat-label { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
+    .stat-tile .stat-value { color: var(--dark-green); font-size: 1.75rem; font-weight: 700; line-height: 1.2; }
+    .stat-tile .stat-sub { color: var(--text-muted); font-size: 0.8rem; }
+
+    .rekap-chip {
+        border-radius: 12px; padding: 12px 10px; text-align: center;
+        background: #fff; border: 1px solid #e7e2cf;
+    }
+    .rekap-chip .angka { font-size: 1.5rem; font-weight: 700; color: var(--dark-green); }
+    .rekap-chip .lbl { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* Badge status kehadiran (selalu ikon + teks) */
+    .badge-hadir { background: #e3f4ec; color: #0b6b3a; }
+    .badge-terlambat { background: #fff3d6; color: #8a5a00; }
+    .badge-izin { background: #e6effb; color: #1d4f91; }
+    .badge-sakit { background: #f0e9fb; color: #5b3a9b; }
+    .badge-alpa { background: #fde6e6; color: #a11b1b; }
+    .badge-status { font-weight: 600; padding: 0.45em 0.7em; border-radius: 6px; }
+
+    /* ==== 7. NILAI TO ==== */
+    .jenis-pills .nav-link {
+        color: var(--dark-green); font-weight: 600; border-radius: 10px;
+        border: 1px solid var(--teal); margin-right: 8px; margin-bottom: 8px;
+        background: #fff; padding: 8px 18px;
+    }
+    .jenis-pills .nav-link.active { background: var(--dark-green); border-color: var(--dark-green); color: #fff; }
+
+    .filter-card { border-radius: 14px; background: #fff; }
+    .filter-card .form-label { font-weight: 700; color: var(--teal); font-size: 0.85rem; margin-bottom: 4px; }
+
+    .chip-subtes {
+        display: inline-flex; align-items: center; gap: 6px;
+        border: 1px solid #ced4da; border-radius: 999px;
+        padding: 4px 12px; margin: 0 6px 6px 0;
+        background: #fff; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+        user-select: none; transition: all 0.15s;
+        color: var(--text-dark);
+    }
+    .chip-subtes .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .chip-subtes.off { opacity: 0.45; background: #f4f4f4; }
+    .chip-subtes.off .dot { background: #bbb !important; }
+    .chip-subtes:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+    .chart-box { position: relative; height: 340px; }
+    @media (max-width: 576px) { .chart-box { height: 280px; } }
+
+    .tabel-nilai th { white-space: nowrap; }
+    .tabel-nilai td.bawah-ambang { color: #a11b1b; font-weight: 700; }
+    .delta-naik { color: #0b6b3a; font-weight: 600; }
+    .delta-turun { color: #a11b1b; font-weight: 600; }
+
+    /* ==== 8. PEMBAYARAN ==== */
+    .progress-bayar { height: 12px; border-radius: 999px; background: #ece6cf; }
+    .progress-bayar .progress-bar { background: var(--teal); }
+
+    /* ==== 9. RESPONSIVE ==== */
+    @media (max-width: 991.98px) {
+        .sidebar {
+            position: fixed;
+            top: 75px; left: 15px; right: 15px;
+            z-index: 1040;
+            max-height: calc(100vh - 90px);
             overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+    }
+    @media (max-width: 576px) {
+        .card-custom.p-4 { padding: 1rem !important; }
+        .small-mobile { font-size: 0.85rem; }
+    }
+    @media (max-width: 480px) {
+        .card-body { padding: 15px !important; }
+        .stat-tile .stat-value { font-size: 1.4rem; }
+    }
+
+    /* ==== 10. CETAK ==== */
+    body.mencetak .section { display: block !important; animation: none; }
+    @media (max-width: 576px) {
+        #bayar-tiles .stat-value { font-size: clamp(1rem, 4.4vw, 1.4rem); white-space: nowrap; }
+        #bayar-tiles .stat-tile { padding: .85rem !important; }
+    }
+    @media print {
+        html, body { background: #fff !important; }
+        .navbar-custom, .sidebar-col, .no-print, .modal { display: none !important; }
+        .konten-col { width: 100% !important; flex: 0 0 100% !important; max-width: 100% !important; }
+        .section { display: block !important; animation: none; page-break-inside: avoid; margin-bottom: 1.5rem; }
+        .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+        .identitas-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+</style>
+
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <!-- ===================== HALAMAN DEPAN: KODE AKSES ===================== -->
+    <div id="akses-screen" class="d-flex align-items-center justify-content-center min-vh-100 p-3">
+        <div class="card akses-card p-4 shadow-lg border-0 bg-white">
+            <div class="text-center mb-4">
+                <!-- Logo SSC di dalam lingkaran -->
+                <div class="akses-logo"><img src="assets/logo-ssc-simbol.webp" alt="SSC Padangsidimpuan" style="width:80%;height:auto"></div>
+                <h3 class="fw-bold mb-1 text-dark-green">Laporan Siswa</h3>
+                <h5 class="fw-bold mb-1 text-dark-green" id="akses-lembaga">SSC Padangsidimpuan</h5>
+                <p class="text-muted small mb-0" id="akses-tahun">Presensi · Nilai Try Out · Pembayaran</p>
+            </div>
+
+            <form id="form-akses" autocomplete="off" novalidate>
+                <label for="input-kode" class="form-label fw-semibold">Kode Akses Laporan</label>
+                <input type="text" id="input-kode" class="form-control form-control-lg mb-2"
+                       placeholder="XXXX-XXXX" maxlength="20" inputmode="text"
+                       autocapitalize="characters" spellcheck="false" required>
+                <div class="form-text mb-3">Kode akses diberikan oleh admin dan berlaku khusus untuk satu siswa.</div>
+
+                <div id="akses-alert" class="alert alert-danger small p-2 mb-3 text-center fw-medium d-none" role="alert"></div>
+
+                <button type="submit" class="btn btn-primary-custom w-100 py-2 fs-6 shadow-sm" id="btn-akses">
+                    <span id="akses-spinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
+                    <i class="bi bi-search me-1" id="akses-icon"></i> Lihat Laporan
+                </button>
+            </form>
+
+            <div class="text-center mt-4 small text-muted" id="akses-bantuan">
+                <i class="bi bi-shield-lock me-1"></i> Jangan bagikan kode akses Anda kepada orang lain.
+            </div>
+            <!-- penanda versi: tampil "v5.6" hanya bila index.html & script.html sudah versi terbaru -->
+            <div class="text-center mt-2 text-muted" id="versi-app" style="font-size:.7rem;opacity:.65"></div>
+        </div>
+    </div>
+
+    <!-- ===================== HALAMAN LAPORAN ===================== -->
+    <div id="laporan-app" class="flex-grow-1 d-none flex-column">
+        <nav class="navbar navbar-dark navbar-custom sticky-top">
+            <div class="container-fluid px-3 px-md-4">
+                <a class="navbar-brand d-flex align-items-center" href="#" onclick="return false;">
+                    <i class="bi bi-journal-text fs-3 me-3 text-white"></i>
+                    <div class="d-flex flex-column">
+                        <span class="fw-bold fs-6 lh-1">Laporan Siswa</span>
+                        <span class="small fw-light lh-1 mt-1" style="color: var(--beige);" id="nav-lembaga">SSC Padangsidimpuan</span>
+                    </div>
+                </a>
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <span id="nav-nama" class="text-white small fw-medium d-none d-md-inline me-2"></span>
+                    <button class="btn btn-sm btn-outline-light-custom d-none d-sm-inline-block" onclick="window.print()" title="Cetak laporan">
+                        <i class="bi bi-printer"></i><span class="d-none d-lg-inline ms-1">Cetak</span>
+                    </button>
+                    <button class="btn btn-sm btn-danger fw-semibold d-none d-lg-inline-block" onclick="tampilModal('modalKeluar')">
+                        <i class="bi bi-box-arrow-right me-1"></i> Keluar
+                    </button>
+                    <button class="navbar-toggler border-0 p-1 d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-label="Menu">
+                        <i class="bi bi-list fs-2 text-white"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid flex-grow-1 py-4 px-3 px-md-4">
+            <div class="row g-4">
+                <!-- SIDEBAR -->
+                <div class="col-lg-3 col-xl-2 sidebar-col">
+                    <div class="collapse d-lg-flex flex-column sidebar p-3" id="sidebarMenu">
+                        <div class="d-block d-lg-none text-center text-white mb-3 pb-3 border-bottom">
+                            <i class="bi bi-person-circle fs-1 d-block mb-1"></i>
+                            <h6 class="fw-bold mb-0" id="mobile-nama">Nama Siswa</h6>
+                            <small class="opacity-75" id="mobile-kelas"></small>
+                        </div>
+                        <ul class="nav nav-pills flex-column flex-grow-1">
+                            <li class="nav-item"><a class="nav-link active" id="nav-ringkasan" onclick="switchTab('ringkasan')" role="button"><i class="bi bi-house me-2"></i> Ringkasan</a></li>
+                            <li class="nav-item mt-2"><a class="nav-link" id="nav-presensi" onclick="switchTab('presensi')" role="button"><i class="bi bi-calendar-check me-2"></i> Presensi</a></li>
+                            <li class="nav-item mt-2"><a class="nav-link" id="nav-nilai" onclick="switchTab('nilai')" role="button"><i class="bi bi-graph-up-arrow me-2"></i> Nilai Try Out</a></li>
+                            <li class="nav-item mt-2"><a class="nav-link" id="nav-pembayaran" onclick="switchTab('pembayaran')" role="button"><i class="bi bi-wallet2 me-2"></i> Pembayaran</a></li>
+                            <li class="nav-item mt-2 d-sm-none"><a class="nav-link" onclick="window.print()" role="button"><i class="bi bi-printer me-2"></i> Cetak Laporan</a></li>
+                            <li class="nav-item mt-auto pt-4 border-top mt-5 d-lg-none">
+                                <a class="nav-link text-white" onclick="tampilModal('modalKeluar')" role="button" style="background-color: #b10707; font-weight: 600;">
+                                    <i class="bi bi-box-arrow-right me-2"></i> Keluar
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- KONTEN -->
+                <div class="col-lg-9 col-xl-10 konten-col">
+
+                    <!-- RINGKASAN -->
+                    <div id="ringkasan" class="section active">
+                        <h2 class="section-title">Ringkasan Laporan</h2>
+
+                        <div class="card identitas-card border-0 shadow-sm p-4 mb-4">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <div class="identitas-avatar" id="id-inisial">S</div>
+                                <div class="min-w-0">
+                                    <div class="identitas-label">Nama Siswa</div>
+                                    <h4 class="fw-bold mb-0 text-truncate" id="id-nama">-</h4>
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6 col-md"><div class="identitas-label">ID Siswa</div><div class="identitas-nilai" id="id-id">-</div></div>
+                                <div class="col-6 col-md"><div class="identitas-label">Kelas</div><div class="identitas-nilai" id="id-kelas">-</div></div>
+                                <div class="col-6 col-md"><div class="identitas-label">Grup</div><div class="identitas-nilai" id="id-grup">-</div></div>
+                                <div class="col-6 col-md" id="wrap-asal"><div class="identitas-label">Asal Sekolah</div><div class="identitas-nilai" id="id-asal">-</div></div>
+                                <div class="col-6 col-md"><div class="identitas-label">Diperbarui</div><div class="identitas-nilai" id="id-update">-</div></div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3" id="ringkasan-tiles"></div>
+                    </div>
+
+                    <!-- PRESENSI -->
+                    <div id="presensi" class="section">
+                        <h2 class="section-title">Presensi</h2>
+                        <div class="card card-custom p-4 border-0 shadow-sm mb-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <h5 class="fw-bold text-dark-green mb-0"><i class="bi bi-journal-check me-2"></i>Rekap Kehadiran Total</h5>
+                                <span class="badge bg-light text-dark border fw-medium" id="presensi-total-periode"></span>
+                            </div>
+                            <div class="row g-2 mb-4" id="presensi-rekap"></div>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2">
+                                <div>
+                                    <h6 class="fw-bold text-dark-green mb-1">Riwayat Kehadiran <span class="fw-normal text-muted small" id="presensi-jumlah"></span></h6>
+                                    <span class="badge bg-light text-dark border fw-medium" id="presensi-periode"></span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 no-print filter-presensi">
+                                    <div style="flex: 1 1 150px; min-width: 150px;">
+                                        <label for="filter-periode-hadir" class="form-label small fw-bold text-teal mb-1">Periode</label>
+                                        <select id="filter-periode-hadir" class="form-select form-select-sm" onchange="renderTabelPresensi()"></select>
+                                    </div>
+                                    <div style="flex: 1 1 140px; min-width: 140px;">
+                                        <label for="filter-status-hadir" class="form-label small fw-bold text-teal mb-1">Status</label>
+                                        <select id="filter-status-hadir" class="form-select form-select-sm" onchange="renderTabelPresensi()"></select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover align-middle text-center mb-0 small-mobile">
+                                    <thead class="table-light align-middle fw-bold" id="head-presensi"></thead>
+                                    <tbody id="body-presensi"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NILAI TO -->
+                    <div id="nilai" class="section">
+                        <h2 class="section-title">Nilai Try Out</h2>
+                        <div id="wadah-nilai"></div>
+                    </div>
+
+                    <!-- PEMBAYARAN -->
+                    <div id="pembayaran" class="section">
+                        <h2 class="section-title">Pembayaran</h2>
+                        <div class="row g-3 mb-4" id="bayar-tiles"></div>
+
+                        <div class="card card-custom p-4 border-0 shadow-sm mb-4">
+                            <div class="d-flex justify-content-between small fw-semibold mb-2">
+                                <span class="text-dark-green">Progres pelunasan</span>
+                                <span id="bayar-persen">0%</span>
+                            </div>
+                            <div class="progress progress-bayar mb-4" role="progressbar" aria-label="Progres pelunasan">
+                                <div class="progress-bar" id="bayar-bar" style="width: 0%"></div>
+                            </div>
+
+                            <div id="wrap-riwayat-bayar" class="mb-4 d-none">
+                                <h5 class="fw-bold text-dark-green mb-3"><i class="bi bi-clock-history me-2"></i>Riwayat Pembayaran <span class="fw-normal text-muted small" id="riwayat-bayar-jumlah"></span></h5>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover align-middle mb-0">
+                                        <thead class="table-light text-center" id="head-riwayat-bayar"></thead>
+                                        <tbody id="body-riwayat-bayar"></tbody>
+                                        <tfoot id="foot-riwayat-bayar"></tfoot>
+                                    </table>
+                                </div>
+                                <p class="small text-muted mt-2 mb-0 d-none" id="catatan-riwayat-bayar"><i class="bi bi-info-circle me-1"></i>Biaya total = total dibayar + sisa tunggakan setelah pembayaran terakhir, sesuai catatan transaksi bagian administrasi.</p>
+                            </div>
+
+                            <div id="wrap-rincian-bayar">
+                            <h5 class="fw-bold text-dark-green mb-3"><i class="bi bi-receipt me-2"></i>Rincian per Program</h5>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover align-middle mb-0">
+                                    <thead class="table-light text-center">
+                                        <tr><th>Program</th><th class="d-none d-md-table-cell">Kelas</th><th class="d-none d-md-table-cell">Biaya Total</th><th class="d-none d-md-table-cell">Sudah Dibayar</th><th>Sisa Tunggakan</th><th class="d-none d-md-table-cell">Terakhir Update</th><th class="d-none d-md-table-cell">Status</th></tr>
+                                    </thead>
+                                    <tbody id="body-rincian"></tbody>
+                                </table>
+                            </div>
+                            <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>Sudah dibayar = Biaya total − Sisa tunggakan, sesuai data administrasi pada tanggal "Terakhir Update".</p>
+                            </div>
+                            <div class="alert alert-light border mt-4 mb-0 small d-none" id="bayar-catatan"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== MODAL ===================== -->
+    <div class="modal fade" id="modalKeluar" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-box-arrow-right text-danger fs-1 d-block mb-3"></i>
+                    <h5 class="fw-bold text-dark-green mb-2">Tutup Laporan?</h5>
+                    <p class="text-muted small mb-4">Anda perlu memasukkan kode akses lagi untuk membuka laporan.</p>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-secondary-custom w-50" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-danger fw-bold w-50" onclick="keluar()">Keluar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalCustomAlert" tabindex="-1" style="z-index: 1150;">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-body p-4 text-center">
+                    <i id="custom-alert-icon" class="bi bi-info-circle-fill text-teal fs-1 d-block mb-3"></i>
+                    <h5 id="custom-alert-title" class="fw-bold text-dark-green mb-2">Informasi</h5>
+                    <p id="custom-alert-message" class="text-muted mb-4 small"></p>
+                    <button type="button" class="btn btn-primary-custom px-4 fw-bold w-100 shadow-sm" data-bs-dismiss="modal">Mengerti</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="config.js"></script>
+<script>
+    // ==========================================
+    // Penghubung ke Apps Script (pengganti google.script.run).
+    // Halaman ini di GitHub Pages; data diambil dari API Apps Script (doPost) dengan fetch, tanpa iframe.
+    // ==========================================
+    (function () {
+        const API = String((window.PORTAL_CONFIG && window.PORTAL_CONFIG.API_URL) || '').trim();
+        const POLA = /^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|macros)\/s\/[\w-]+\/exec$/;
+        const FUNGSI = ['getInfoPortal', 'getLaporan'];
+        function panggil(fn, args, ok, gagal) {
+            if (!POLA.test(API)) {
+                console.error('config.js: API_URL harus URL aplikasi web Apps Script yang berakhiran /exec');
+                gagal({ message: 'alamat server belum diatur dengan benar (config.js).' });
+                return;
+            }
+            const ctrl = window.AbortController ? new AbortController() : null;
+            const batas = setTimeout(function () { if (ctrl) ctrl.abort(); }, 45000);
+            fetch(API, {
+                method: 'POST', redirect: 'follow', cache: 'no-store',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // tanpa preflight CORS
+                body: JSON.stringify({ fn: fn, args: args }),
+                signal: ctrl ? ctrl.signal : undefined
+            }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            }).then(function (d) {
+                clearTimeout(batas); ok(d);
+            }).catch(function (e) {
+                clearTimeout(batas); console.error(e);
+                gagal({ message: e && e.name === 'AbortError' ? 'server terlalu lama merespons, coba lagi.' : 'tidak dapat terhubung ke server, coba lagi.' });
+            });
+        }
+        function runner() {
+            let ok = function () {}, gagal = function () {};
+            const o = {
+                withSuccessHandler: function (f) { ok = f; return o; },
+                withFailureHandler: function (f) { gagal = f; return o; }
+            };
+            FUNGSI.forEach(function (fn) {
+                o[fn] = function () { panggil(fn, Array.prototype.slice.call(arguments), ok, gagal); };
+            });
+            return o;
+        }
+        window.google = { script: { get run() { return runner(); } } };
+    })();
+</script>
+<script>
+    // ==========================================
+    // 0. STATE & KONSTANTA
+    // ==========================================
+    const KUNCI_SESI = 'laporan_kode_akses';
+    const VERSI_KLIEN = '5.7';     // samakan dengan CONFIG.VERSI di Code.gs
+    let DATA = null;               // laporan milik siswa yang sedang dibuka
+    let grafikTO = null;           // instance Chart.js
+    let st12 = { idx: 0, periode: 'ALL', dari: '', sampai: '', off: {}, tampilan: 'SUBTES' };
+    let stReg = { idx: 0, periode: 'ALL', namaTo: 'ALL', mapel: 'ALL', dari: '', sampai: '' };
+
+    // Warna seri: urutan tetap, mengikuti subtes (bukan peringkat).
+    const WARNA_SERI = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+    const BENTUK_TITIK = ['circle', 'rect', 'triangle', 'rectRot', 'star', 'crossRot', 'rectRounded', 'cross'];
+
+    const STATUS_HADIR = {
+        HADIR:     { label: 'Hadir',     icon: 'bi-check-circle-fill',       cls: 'badge-hadir' },
+        TERLAMBAT: { label: 'Terlambat', icon: 'bi-clock-fill',              cls: 'badge-terlambat' },
+        IZIN:      { label: 'Izin',      icon: 'bi-envelope-paper-fill',     cls: 'badge-izin' },
+        SAKIT:     { label: 'Sakit',     icon: 'bi-bandaid-fill',            cls: 'badge-sakit' },
+        ALPA:      { label: 'Alpa',      icon: 'bi-x-circle-fill',           cls: 'badge-alpa' },
+        TIDAK_HADIR: { label: 'Tidak Hadir', icon: 'bi-dash-circle-fill',    cls: 'badge-alpa' }
+    };
+
+    // ==========================================
+    // 1. UTILITAS
+    // ==========================================
+    function esc(v) {
+        return String(v === null || v === undefined ? '' : v)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function keTanggal(s) {
+        if (!s) return null;
+        const p = s.split('-');
+        return new Date(+p[0], +p[1] - 1, +p[2]);
+    }
+    function fmtTgl(s, panjang) {
+        const d = keTanggal(s);
+        if (!d) return '-';
+        const opt = panjang
+            ? { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }
+            : { day: '2-digit', month: 'short', year: 'numeric' };
+        return d.toLocaleDateString('id-ID', opt);
+    }
+    function fmtBulan(ym) {
+        const p = ym.split('-');
+        return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    }
+    function rupiah(n) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0);
+    }
+    function fmtNilai(n) {
+        if (n === null || n === undefined || isNaN(n)) return '-';
+        return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+    }
+    function tampilModal(id) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show();
+    }
+    function tampilkanPesan(judul, pesan, icon = 'bi-info-circle-fill', cls = 'text-teal') {
+        document.getElementById('custom-alert-title').textContent = judul;
+        document.getElementById('custom-alert-message').textContent = pesan;
+        document.getElementById('custom-alert-icon').className = 'bi ' + icon + ' ' + cls + ' fs-1 d-block mb-3';
+        tampilModal('modalCustomAlert');
+    }
+    function kosong(teks, kolom) {
+        return `<tr><td colspan="${kolom}" class="text-muted py-4 text-center"><i class="bi bi-inbox d-block fs-3 mb-1"></i>${esc(teks)}</td></tr>`;
+    }
+
+    // ==========================================
+    // 2. HALAMAN DEPAN: KODE AKSES
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', function () {
+        const input = document.getElementById('input-kode');
+        input.addEventListener('input', function () {
+            // Huruf besar + tanda hubung otomatis setelah 4 karakter (XXXX-XXXX)
+            let v = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (v.length > 4) v = v.slice(0, 4) + '-' + v.slice(4, 16);
+            this.value = v;
+        });
+        document.getElementById('form-akses').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const kode = input.value.trim();
+            if (kode.replace(/[^A-Z0-9]/gi, '').length < 4) {
+                tampilAlertAkses('Masukkan kode akses yang valid.');
+                return;
+            }
+            muatLaporan(kode);
+        });
+
+        const elVersi = document.getElementById('versi-app');
+        if (elVersi) elVersi.textContent = 'v' + VERSI_KLIEN;
+        google.script.run.withSuccessHandler(function (info) {
+            if (!info) return;
+            if (elVersi && info.versi !== VERSI_KLIEN) elVersi.textContent = 'v' + VERSI_KLIEN + ' · server v' + (info.versi || '5.4 atau lebih lama');
+            document.getElementById('akses-lembaga').textContent = info.namaLembaga;
+            if (info.tahunAjaran) document.getElementById('akses-tahun').textContent = 'Tahun Ajaran ' + info.tahunAjaran;
+            if (info.kontakAdmin) {
+                const wa = String(info.kontakAdmin).replace(/[^0-9]/g, '');
+                document.getElementById('akses-bantuan').innerHTML +=
+                    `<div class="mt-2">Lupa kode? <a class="text-teal fw-semibold" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">Hubungi admin</a></div>`;
+            }
+        }).getInfoPortal();
+
+        // Buka ulang otomatis jika halaman di-refresh pada tab yang sama
+        const tersimpan = sessionStorage.getItem(KUNCI_SESI);
+        if (tersimpan) {
+            input.value = tersimpan;
+            muatLaporan(tersimpan);
+        }
+    });
+
+    function tampilAlertAkses(pesan) {
+        const el = document.getElementById('akses-alert');
+        el.textContent = pesan;
+        el.classList.toggle('d-none', !pesan);
+    }
+
+    function setLoadingAkses(on) {
+        document.getElementById('btn-akses').disabled = on;
+        document.getElementById('akses-spinner').classList.toggle('d-none', !on);
+        document.getElementById('akses-icon').classList.toggle('d-none', on);
+    }
+
+    function muatLaporan(kode) {
+        tampilAlertAkses('');
+        setLoadingAkses(true);
+        google.script.run
+            .withSuccessHandler(function (res) {
+                setLoadingAkses(false);
+                if (!res || !res.ok) {
+                    sessionStorage.removeItem(KUNCI_SESI);
+                    tampilAlertAkses(res ? res.pesan : 'Gagal memuat laporan.');
+                    return;
+                }
+                sessionStorage.setItem(KUNCI_SESI, kode);
+                DATA = res;
+                bukaLaporan();
+            })
+            .withFailureHandler(function (err) {
+                setLoadingAkses(false);
+                tampilAlertAkses('Koneksi bermasalah: ' + (err && err.message ? err.message : 'coba lagi.'));
+            })
+            .getLaporan(kode);
+    }
+
+    function bukaLaporan() {
+        // Buka jenis TO pertama yang sudah punya nilai
+        const idxAda = DATA.nilaiTO.jenis.findIndex(j => j.hasil.length > 0);
+        st12 = { idx: Math.max(0, idxAda), periode: 'ALL', dari: '', sampai: '', off: {}, tampilan: 'SUBTES' };
+        stReg = { idx: 0, periode: 'ALL', namaTo: 'ALL', mapel: 'ALL', dari: '', sampai: '' };
+
+        renderIdentitas();
+        renderPresensi();
+        renderNilai();
+        renderPembayaran();
+        renderRingkasan();
+
+        document.getElementById('akses-screen').classList.add('d-none');
+        document.getElementById('akses-screen').classList.remove('d-flex');
+        const app = document.getElementById('laporan-app');
+        app.classList.remove('d-none');
+        app.classList.add('d-flex');
+        switchTab(sessionStorage.getItem('laporan_tab') || 'ringkasan');
+    }
+
+    function keluar() {
+        sessionStorage.removeItem(KUNCI_SESI);
+        sessionStorage.removeItem('laporan_tab');
+        DATA = null;
+        if (grafikTO) { grafikTO.destroy(); grafikTO = null; }
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalKeluar')).hide();
+        document.getElementById('laporan-app').classList.add('d-none');
+        document.getElementById('laporan-app').classList.remove('d-flex');
+        const akses = document.getElementById('akses-screen');
+        akses.classList.remove('d-none');
+        akses.classList.add('d-flex');
+        document.getElementById('input-kode').value = '';
+        document.getElementById('wadah-nilai').innerHTML = '';
+    }
+
+    function switchTab(id) {
+        if (!document.getElementById(id)) id = 'ringkasan';
+        document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === id));
+        document.querySelectorAll('.sidebar .nav-link[id^="nav-"]').forEach(a => a.classList.toggle('active', a.id === 'nav-' + id));
+        sessionStorage.setItem('laporan_tab', id);
+        const menu = document.getElementById('sidebarMenu');
+        if (window.innerWidth < 992 && menu.classList.contains('show')) {
+            bootstrap.Collapse.getOrCreateInstance(menu).hide();
+        }
+        if (id === 'nilai') gambarGrafik();   // Chart.js perlu kanvas yang terlihat
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Cetak: pastikan grafik ikut tergambar
+    window.addEventListener('beforeprint', function () {
+        if (!DATA) return;
+        document.body.classList.add('mencetak');
+        gambarGrafik(true);
+    });
+    window.addEventListener('afterprint', function () {
+        document.body.classList.remove('mencetak');
+        if (grafikTO) grafikTO.resize();
+    });
+
+    // ==========================================
+    // 3. IDENTITAS & RINGKASAN
+    // ==========================================
+    function renderIdentitas() {
+        const s = DATA.siswa;
+        document.getElementById('nav-lembaga').textContent = DATA.lembaga.nama;
+        document.getElementById('nav-nama').textContent = 'Halo, Orang Tua ' + s.nama;
+        document.getElementById('mobile-nama').textContent = s.nama;
+        document.getElementById('mobile-kelas').textContent = [s.kelas, s.grup].filter(Boolean).join(' · ');
+        document.getElementById('id-nama').textContent = s.nama;
+        document.getElementById('id-inisial').textContent = (s.nama || 'S').trim().charAt(0).toUpperCase();
+        document.getElementById('id-id').textContent = s.id || '-';
+        document.getElementById('id-kelas').textContent = s.kelas || '-';
+        document.getElementById('id-grup').textContent = s.grup || '-';
+        document.getElementById('id-update').textContent = DATA.diperbarui;
+        document.getElementById('id-asal').textContent = s.asalSekolah || '-';
+        document.getElementById('wrap-asal').classList.toggle('d-none', !s.asalSekolah);
+    }
+
+    function hitungKehadiran() {
+        const r = DATA.presensi.rekap;
+        const total = Object.values(r).reduce((a, b) => a + b, 0);
+        const hadir = (r.HADIR || 0) + (r.TERLAMBAT || 0);
+        return { total, hadir, persen: total ? Math.round(hadir / total * 100) : null };
+    }
+
+    function toTerakhir() {
+        let akhir = null;
+        DATA.nilaiTO.jenis.forEach(j => {
+            j.hasil.forEach(h => {
+                if (!akhir || (h.tanggal || '') >= (akhir.h.tanggal || '')) akhir = { j, h };
+            });
+        });
+        return akhir;
+    }
+
+    function renderRingkasan() {
+        const k = hitungKehadiran();
+        const t = toTerakhir();
+        const b = DATA.pembayaran;
+
+        const tile = (tab, icon, label, value, sub) => `
+            <div class="col-md-4">
+                <div class="card stat-tile card-click border-0 shadow-sm p-3 h-100" onclick="switchTab('${tab}')" role="button" tabindex="0"
+                     onkeydown="if(event.key==='Enter')switchTab('${tab}')">
+                    <div class="stat-label mb-1"><i class="bi ${icon} me-1 text-teal"></i>${label}</div>
+                    <div class="stat-value">${value}</div>
+                    <div class="stat-sub mt-1">${sub}</div>
+                </div>
+            </div>`;
+
+        let html = tile('presensi', 'bi-calendar-check', 'Kehadiran total',
+            k.persen === null ? '-' : k.persen + '%',
+            k.total ? `${k.hadir} dari ${k.total} pertemuan` : 'Belum ada data presensi');
+
+        if (t) {
+            const nilaiTotal = skorTotal(t.h, t.j);
+            html += tile('nilai', 'bi-graph-up-arrow', 'Try Out terakhir',
+                fmtNilai(nilaiTotal),
+                `${esc(t.h.namaTo)} · ${t.j.agregat === 'JUMLAH' ? 'skor total' : 'rata-rata'}`);
+        } else {
+            html += tile('nilai', 'bi-graph-up-arrow', 'Try Out terakhir', '-', 'Belum ada nilai TO');
         }
 
-        .iframe-container {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
+        const adaBayar = b.rows.length > 0 || b.sumber === 'TRANSAKSI';
+        const lunas = adaBayar && b.totalSisa === 0 && !b.sisaBelumDiisi;
+        html += tile('pembayaran', 'bi-wallet2', 'Sisa tunggakan',
+            lunas ? '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Lunas</span>' : (adaBayar ? rupiah(b.totalSisa) : '-'),
+            adaBayar ? `dari biaya total ${rupiah(b.totalBiaya)}` : 'Belum ada data pembayaran');
+
+        document.getElementById('ringkasan-tiles').innerHTML = html;
+    }
+
+    // ==========================================
+    // 4. PRESENSI
+    // ==========================================
+    function badgeHadir(status) {
+        const s = STATUS_HADIR[status];
+        if (!s) return `<span class="badge bg-secondary">${esc(status)}</span>`;
+        return `<span class="badge badge-status ${s.cls}"><i class="bi ${s.icon} me-1"></i>${s.label}</span>`;
+    }
+
+    function statusTampil() {
+        const r = DATA.presensi.rekap;
+        return Object.keys(STATUS_HADIR).filter(k => k === 'HADIR' || r[k] > 0)
+            .concat(Object.keys(r).filter(k => !STATUS_HADIR[k]));
+    }
+
+    function renderPresensi() {
+        const p = DATA.presensi;
+        // --- Rekap total (seluruh riwayat) ---
+        document.getElementById('presensi-total-periode').innerHTML = p.rows.length
+            ? `<i class="bi bi-calendar3 me-1"></i>${fmtTgl(p.awal)} – ${fmtTgl(p.terakhir)}` : 'Belum ada data';
+        const k = hitungKehadiran();
+        const daftar = statusTampil();
+        let html = `
+            <div class="col-6 col-md"><div class="rekap-chip" style="border-color: var(--teal);">
+                <div class="angka">${k.persen === null ? '-' : k.persen + '%'}</div><div class="lbl">Kehadiran</div></div></div>
+            <div class="col-6 col-md"><div class="rekap-chip">
+                <div class="angka">${k.total}</div><div class="lbl"><i class="bi bi-calendar-week me-1"></i>Pertemuan</div></div></div>`;
+        daftar.forEach(key => {
+            const s = STATUS_HADIR[key] || { label: key, icon: 'bi-question-circle' };
+            html += `<div class="col-6 col-md"><div class="rekap-chip">
+                <div class="angka">${p.rekap[key] || 0}</div>
+                <div class="lbl"><i class="bi ${s.icon} me-1"></i>${esc(s.label)}</div></div></div>`;
+        });
+        document.getElementById('presensi-rekap').innerHTML = html;
+
+        // --- Filter tabel riwayat: bawaan 1 bulan terakhir ---
+        const bulan = [...new Set(p.rows.map(r => r.tanggal.slice(0, 7)))];   // sudah urut terbaru dulu
+        document.getElementById('filter-periode-hadir').innerHTML =
+            `<option value="AKHIR">1 bulan terakhir</option>` +
+            bulan.map(b => `<option value="${esc(b)}">${esc(fmtBulan(b))}</option>`).join('') +
+            `<option value="SEMUA">Semua riwayat</option>`;
+        document.getElementById('filter-status-hadir').innerHTML = '<option value="ALL">Semua status</option>' +
+            daftar.map(key => `<option value="${esc(key)}">${esc((STATUS_HADIR[key] || { label: key }).label)}</option>`).join('');
+
+        // Kolom opsional hanya tampil jika ada isinya
+        const ada = f => p.rows.some(r => r[f]);
+        p.kolom = { tutor: ada('tutor'), jam: ada('jam'), ket: ada('keterangan') };
+        document.getElementById('head-presensi').innerHTML = `<tr>
+            <th class="d-none d-md-table-cell">No</th><th>Tanggal</th><th>Sesi / Kegiatan</th>
+            ${p.kolom.tutor ? '<th class="d-none d-md-table-cell">Tutor</th>' : ''}
+            <th>Status</th>
+            ${p.kolom.jam ? '<th>Jam</th>' : ''}
+            ${p.kolom.ket ? '<th class="d-none d-md-table-cell">Keterangan</th>' : ''}</tr>`;
+        renderTabelPresensi();
+    }
+
+    function renderTabelPresensi() {
+        const p = DATA.presensi;
+        const per = document.getElementById('filter-periode-hadir').value || 'AKHIR';
+        const f = document.getElementById('filter-status-hadir').value || 'ALL';
+        let label;
+        const dalamPeriode = r => {
+            if (per === 'AKHIR') return r.tanggal >= p.dari && r.tanggal <= p.sampai;
+            if (per === 'SEMUA') return true;
+            return r.tanggal.slice(0, 7) === per;
+        };
+        if (per === 'AKHIR') label = `${fmtTgl(p.dari)} – ${fmtTgl(p.sampai)}`;
+        else if (per === 'SEMUA') label = p.rows.length ? `${fmtTgl(p.awal)} – ${fmtTgl(p.terakhir)}` : '-';
+        else label = fmtBulan(per);
+        document.getElementById('presensi-periode').innerHTML = `<i class="bi bi-calendar3 me-1"></i>${label}`;
+
+        const diPeriode = p.rows.filter(dalamPeriode);
+        const rows = diPeriode.filter(r => f === 'ALL' || r.status === f);
+        document.getElementById('presensi-jumlah').textContent = rows.length ? '(' + rows.length + ' catatan)' : '';
+        const nKolom = 4 + (p.kolom.tutor ? 1 : 0) + (p.kolom.jam ? 1 : 0) + (p.kolom.ket ? 1 : 0);
+        const body = document.getElementById('body-presensi');
+        if (!rows.length) {
+            let pesan;
+            if (!p.rows.length) pesan = 'Belum ada catatan presensi.';
+            else if (diPeriode.length) pesan = 'Tidak ada data dengan status tersebut.';
+            else pesan = 'Belum ada catatan presensi dalam periode ini.' +
+                (per === 'AKHIR' && p.terakhir ? ' Presensi terakhir tercatat ' + fmtTgl(p.terakhir) + '; pilih bulan lain pada filter Periode.' : '');
+            body.innerHTML = kosong(pesan, nKolom);
+            return;
         }
-    </style>
-</head>
-<body>
-    <div class="iframe-wrapper">
-        <iframe 
-            class="iframe-container" 
-            src="https://script.google.com/macros/s/AKfycbxGVoMcuFwGqXBqfnw8QXQLwEftR9Gk1qvDDT4oFaYivsAker1eZL4kMqXIcbJy1B3G5A/exec" 
-            allowfullscreen>
-        </iframe>
-    </div>
+        body.innerHTML = rows.map((r, i) => `
+            <tr>
+                <td class="d-none d-md-table-cell">${i + 1}</td>
+                <td class="text-nowrap">${fmtTgl(r.tanggal, true)}</td>
+                <td class="text-start">${esc(r.kegiatan) || '-'}${p.multiGrup && r.grup ? ` <span class="badge bg-light text-dark border fw-normal">${esc(r.grup)}</span>` : ''}
+                    ${p.kolom.tutor && r.tutor ? `<div class="small text-muted d-md-none">${esc(r.tutor)}</div>` : ''}</td>
+                ${p.kolom.tutor ? `<td class="text-start small d-none d-md-table-cell">${esc(r.tutor) || '-'}</td>` : ''}
+                <td class="text-nowrap">${badgeHadir(r.status)}${r.keterangan ? `<div class="small text-muted d-md-none mt-1">${esc(r.keterangan)}</div>` : ''}</td>
+                ${p.kolom.jam ? `<td>${esc(r.jam) || '-'}</td>` : ''}
+                ${p.kolom.ket ? `<td class="text-start small d-none d-md-table-cell">${esc(r.keterangan) || '-'}</td>` : ''}
+            </tr>`).join('');
+    }
+
+    // ==========================================
+    // 5. NILAI TRY OUT
+    // ==========================================
+    function skorTotal(h, j) {
+        const v = j.subtes.map(s => h.nilai[s.key]).filter(x => x !== undefined && x !== null);
+        if (!v.length) return null;
+        const sum = v.reduce((a, b) => a + b, 0);
+        return j.agregat === 'JUMLAH' ? sum : sum / v.length;
+    }
+
+    function dalamPeriode(h, dari, sampai) {
+        if (!h.tanggal) return true;
+        const ym = h.tanggal.slice(0, 7);
+        if (dari && ym < dari) return false;
+        if (sampai && ym > sampai) return false;
+        return true;
+    }
+
+    function daftarPeriode(j) {
+        return [...new Set(j.hasil.map(h => h.periode).filter(Boolean))];
+    }
+    function cocokPeriode(h, per) {
+        return per === 'ALL' || h.periode === per;
+    }
+    /** Label sumbu/tabel: nama TO, ditambah periode bila nama TO sama dipakai di beberapa periode. */
+    function labelTO(h, j) {
+        const dobel = j.hasil.filter(x => x.namaTo === h.namaTo).length > 1;
+        const pendek = (h.periode || '').split('(')[0].trim();
+        return dobel && pendek ? h.namaTo + ' · ' + pendek : h.namaTo;
+    }
+
+    function rentangBulan(hasil) {
+        const b = hasil.map(h => (h.tanggal || '').slice(0, 7)).filter(Boolean).sort();
+        return { min: b[0] || '', max: b[b.length - 1] || '' };
+    }
+
+    function renderNilai() {
+        const wadah = document.getElementById('wadah-nilai');
+        const n = DATA.nilaiTO;
+        if (!n.jenis.length) {
+            wadah.innerHTML = `<div class="card card-custom border-0 shadow-sm p-4"><div class="alert alert-info mb-0 text-center">Belum ada nilai Try Out untuk Anda.</div></div>`;
+            return;
+        }
+        if (n.mode === 'KELAS12') renderNilai12(); else renderNilaiReguler();
+    }
+
+    /* ---------- 5A. KELAS 12: TKA / SKD / SNBT (tabel + grafik) ---------- */
+    function renderNilai12() {
+        const jenis = DATA.nilaiTO.jenis;
+        const wadah = document.getElementById('wadah-nilai');
+        wadah.innerHTML = `
+            <ul class="nav jenis-pills mb-3 no-print" role="tablist">
+                ${jenis.map((j, i) => `
+                    <li class="nav-item"><button class="nav-link ${i === st12.idx ? 'active' : ''}" type="button" onclick="pilihJenis12(${i})">
+                        ${esc(j.label)} <span class="badge rounded-pill ${i === st12.idx ? 'bg-light text-dark' : 'bg-teal'} ms-1">${j.hasil.length}</span>
+                    </button></li>`).join('')}
+            </ul>
+            <div id="to12-konten"></div>`;
+        bangunFilter12();
+    }
+
+    function pilihJenis12(i) {
+        st12 = { idx: i, periode: 'ALL', dari: '', sampai: '', off: {}, tampilan: 'SUBTES' };
+        renderNilai12();
+        gambarGrafik();
+    }
+
+    function bangunFilter12() {
+        const j = DATA.nilaiTO.jenis[st12.idx];
+        const box = document.getElementById('to12-konten');
+        if (!j.hasil.length) {
+            if (grafikTO) { grafikTO.destroy(); grafikTO = null; }
+            box.innerHTML = `<div class="card card-custom border-0 shadow-sm p-4"><div class="alert alert-info mb-0 text-center">
+                <i class="bi bi-info-circle me-1"></i>Belum ada nilai ${esc(j.label)} untuk Anda.</div></div>`;
+            return;
+        }
+        const r = rentangBulan(j.hasil);
+        const labelTotal = j.agregat === 'JUMLAH' ? 'Skor total' : 'Rata-rata semua subtes';
+        const periode = daftarPeriode(j);
+        const adaPer = periode.length > 1;
+
+        box.innerHTML = `
+            <div class="card filter-card border-0 shadow-sm p-3 mb-4 no-print">
+                <div class="row g-3 align-items-end">
+                    ${adaPer ? `
+                    <div class="col-12 col-md-3">
+                        <label class="form-label" for="f12-periode">Periode TO</label>
+                        <select id="f12-periode" class="form-select form-select-sm" onchange="ubahFilter12()">
+                            <option value="ALL">Semua periode</option>
+                            ${periode.map(p => `<option value="${esc(p)}" ${p === st12.periode ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+                        </select>
+                    </div>` : ''}
+                    <div class="col-6 col-md-${adaPer ? 2 : 3}">
+                        <label class="form-label" for="f12-dari">Dari bulan</label>
+                        <input type="month" id="f12-dari" class="form-control form-control-sm" min="${r.min}" max="${r.max}" value="${st12.dari}" onchange="ubahFilter12()">
+                    </div>
+                    <div class="col-6 col-md-${adaPer ? 2 : 3}">
+                        <label class="form-label" for="f12-sampai">Sampai bulan</label>
+                        <input type="month" id="f12-sampai" class="form-control form-control-sm" min="${r.min}" max="${r.max}" value="${st12.sampai}" onchange="ubahFilter12()">
+                    </div>
+                    <div class="col-8 col-md-${adaPer ? 3 : 4}">
+                        <label class="form-label" for="f12-tampilan">Tampilan grafik</label>
+                        <select id="f12-tampilan" class="form-select form-select-sm" onchange="ubahFilter12()">
+                            <option value="SUBTES" ${st12.tampilan === 'SUBTES' ? 'selected' : ''}>Nilai per subtes</option>
+                            <option value="TOTAL" ${st12.tampilan === 'TOTAL' ? 'selected' : ''}>${labelTotal}</option>
+                        </select>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <button class="btn btn-secondary-custom btn-sm w-100" onclick="resetFilter12()"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                    </div>
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="form-label mb-0">Subtes</span>
+                            <span class="small">
+                                <a href="#" class="text-teal me-2" onclick="semuaSubtes(true);return false;">Pilih semua</a>
+                                <a href="#" class="text-muted" onclick="semuaSubtes(false);return false;">Kosongkan</a>
+                            </span>
+                        </div>
+                        <div id="f12-chips">
+                            ${j.subtes.map((s, i) => `
+                                <span class="chip-subtes ${st12.off[s.key] ? 'off' : ''}" role="checkbox" tabindex="0"
+                                      aria-checked="${!st12.off[s.key]}" data-key="${esc(s.key)}"
+                                      onclick="toggleSubtes(this)" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();toggleSubtes(this);}">
+                                    <span class="dot" style="background:${WARNA_SERI[i % WARNA_SERI.length]}"></span>${esc(s.label)}
+                                </span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3 mb-4" id="to12-tiles"></div>
+            <div class="card card-custom border-0 shadow-sm p-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold text-dark-green mb-0"><i class="bi bi-graph-up me-2"></i>Grafik Progres ${esc(j.label)}</h5>
+                    <span class="small text-muted" id="to12-caption"></span>
+                </div>
+                <div class="chart-box"><canvas id="grafik-to" aria-label="Grafik progres nilai try out" role="img"></canvas></div>
+            </div>
+            <div class="card card-custom border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-dark-green mb-3"><i class="bi bi-table me-2"></i>Tabel Nilai ${esc(j.label)}</h5>
+                <div class="table-responsive" id="to12-tabel"></div>
+                <div class="small text-muted mt-2" id="to12-catatan"></div>
+            </div>`;
+        perbaruiTO12();
+    }
+
+    function ubahFilter12() {
+        st12.dari = document.getElementById('f12-dari').value;
+        st12.sampai = document.getElementById('f12-sampai').value;
+        if (st12.dari && st12.sampai && st12.dari > st12.sampai) {
+            [st12.dari, st12.sampai] = [st12.sampai, st12.dari];
+            document.getElementById('f12-dari').value = st12.dari;
+            document.getElementById('f12-sampai').value = st12.sampai;
+        }
+        st12.tampilan = document.getElementById('f12-tampilan').value;
+        const elPer = document.getElementById('f12-periode');
+        st12.periode = elPer ? elPer.value : 'ALL';
+        perbaruiTO12();
+    }
+
+    function resetFilter12() {
+        st12 = { idx: st12.idx, periode: 'ALL', dari: '', sampai: '', off: {}, tampilan: 'SUBTES' };
+        bangunFilter12();
+    }
+
+    function toggleSubtes(el) {
+        const key = el.getAttribute('data-key');
+        st12.off[key] = !st12.off[key];
+        el.classList.toggle('off', !!st12.off[key]);
+        el.setAttribute('aria-checked', String(!st12.off[key]));
+        perbaruiTO12();
+    }
+
+    function semuaSubtes(on) {
+        const j = DATA.nilaiTO.jenis[st12.idx];
+        st12.off = {};
+        if (!on) j.subtes.forEach(s => st12.off[s.key] = true);
+        document.querySelectorAll('#f12-chips .chip-subtes').forEach(el => {
+            el.classList.toggle('off', !on);
+            el.setAttribute('aria-checked', String(on));
+        });
+        perbaruiTO12();
+    }
+
+    function lolosAmbang(h, j) {
+        const dgnAmbang = j.subtes.filter(s => s.ambang !== null);
+        if (!dgnAmbang.length) return null;
+        return dgnAmbang.every(s => h.nilai[s.key] !== undefined && h.nilai[s.key] >= s.ambang);
+    }
+
+    function perbaruiTO12() {
+        const j = DATA.nilaiTO.jenis[st12.idx];
+        const rows = j.hasil.filter(h => cocokPeriode(h, st12.periode) && dalamPeriode(h, st12.dari, st12.sampai));
+        const subtesAktif = j.subtes.filter(s => !st12.off[s.key]);
+        const labelTotal = j.agregat === 'JUMLAH' ? 'Total' : 'Rata-rata';
+        const labelSkor = j.agregat === 'JUMLAH' ? 'Skor total' : 'Nilai rata-rata';
+
+        // --- Tiles ---
+        const totals = rows.map(h => skorTotal(h, j));
+        const akhir = totals[totals.length - 1];
+        const sblm = totals.length > 1 ? totals[totals.length - 2] : null;
+        let delta = '';
+        if (akhir !== null && akhir !== undefined && sblm !== null) {
+            const d = akhir - sblm;
+            delta = d >= 0
+                ? `<span class="delta-naik"><i class="bi bi-arrow-up-right"></i> naik ${fmtNilai(d)}</span> dari TO sebelumnya`
+                : `<span class="delta-turun"><i class="bi bi-arrow-down-right"></i> turun ${fmtNilai(-d)}</span> dari TO sebelumnya`;
+        }
+        const valid = totals.filter(x => x !== null);
+        const tertinggi = valid.length ? Math.max(...valid) : null;
+        const rata = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+
+        const tile = (label, value, sub) => `
+            <div class="col-6 col-lg-3"><div class="card stat-tile border-0 shadow-sm p-3 h-100">
+                <div class="stat-label mb-1">${label}</div><div class="stat-value">${value}</div>
+                <div class="stat-sub mt-1">${sub || '&nbsp;'}</div></div></div>`;
+        let tiles = tile('TO diikuti', rows.length, st12.dari || st12.sampai || st12.periode !== 'ALL' ? 'dalam periode terpilih' : 'seluruh periode');
+        tiles += tile(labelSkor + ' TO terakhir', fmtNilai(akhir), delta || (rows.length ? esc(rows[rows.length - 1].namaTo) : ''));
+        tiles += tile(labelSkor + ' tertinggi', fmtNilai(tertinggi), '');
+        const status = rows.length ? lolosAmbang(rows[rows.length - 1], j) : null;
+        if (status === null) {
+            tiles += tile('Rata-rata seluruh TO', fmtNilai(rata), labelSkor.toLowerCase() + ' dalam periode');
+        } else {
+            tiles += tile('Ambang batas (TO terakhir)',
+                status ? '<span class="text-success fs-5"><i class="bi bi-check-circle-fill me-1"></i>Memenuhi</span>'
+                       : '<span class="text-danger fs-5"><i class="bi bi-exclamation-triangle-fill me-1"></i>Belum</span>',
+                j.subtes.filter(s => s.ambang !== null).map(s => `${esc(s.label)} ≥ ${fmtNilai(s.ambang)}`).join(' · '));
+        }
+        document.getElementById('to12-tiles').innerHTML = tiles;
+
+        // --- Tabel ---
+        const tabel = document.getElementById('to12-tabel');
+        if (!rows.length) {
+            tabel.innerHTML = '<div class="alert alert-warning text-center my-2">Tidak ada nilai TO pada periode yang dipilih.</div>';
+        } else {
+            const adaAmbang = j.subtes.some(s => s.ambang !== null);
+            const kolPer = daftarPeriode(j).length > 1;
+            tabel.innerHTML = `
+                <table class="table table-bordered table-hover align-middle text-center mb-0 tabel-nilai">
+                    <thead class="table-light">
+                        <tr><th>No</th>${kolPer ? '<th>Periode</th>' : ''}<th>Tanggal</th><th class="text-start">Nama TO</th>
+                            ${subtesAktif.map(s => `<th>${esc(s.label)}${s.ambang !== null ? `<div class="small fw-normal text-muted">min ${fmtNilai(s.ambang)}</div>` : ''}</th>`).join('')}
+                            <th class="bg-light">${labelTotal}</th>
+                            ${adaAmbang ? '<th>Status</th>' : ''}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows.map((h, i) => {
+                            const lolos = lolosAmbang(h, j);
+                            return `<tr>
+                                <td>${i + 1}</td>
+                                ${kolPer ? `<td class="text-nowrap small">${esc(h.periode) || '-'}</td>` : ''}
+                                <td class="text-nowrap">${fmtTgl(h.tanggal)}</td>
+                                <td class="text-start fw-semibold text-teal text-nowrap">${esc(h.namaTo)}</td>
+                                ${subtesAktif.map(s => {
+                                    const v = h.nilai[s.key];
+                                    const bawah = s.ambang !== null && v !== undefined && v < s.ambang;
+                                    return `<td class="${bawah ? 'bawah-ambang' : ''}">${bawah ? '<i class="bi bi-exclamation-triangle-fill me-1" title="Di bawah ambang"></i>' : ''}${fmtNilai(v)}</td>`;
+                                }).join('')}
+                                <td class="fw-bold">${fmtNilai(skorTotal(h, j))}</td>
+                                ${adaAmbang ? `<td>${lolos
+                                    ? '<span class="badge badge-status badge-hadir"><i class="bi bi-check-circle-fill me-1"></i>Memenuhi</span>'
+                                    : '<span class="badge badge-status badge-alpa"><i class="bi bi-x-circle-fill me-1"></i>Belum</span>'}</td>` : ''}
+                            </tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>`;
+        }
+        document.getElementById('to12-catatan').textContent =
+            `${labelTotal} dihitung dari semua subtes (${j.agregat === 'JUMLAH' ? 'dijumlahkan' : 'dirata-rata'}), tidak terpengaruh filter subtes.`;
+
+        gambarGrafik();
+    }
+
+    function gambarGrafik(paksa) {
+        const canvas = document.getElementById('grafik-to');
+        if (!canvas || !DATA || DATA.nilaiTO.mode !== 'KELAS12') return;
+        if (!paksa && !document.getElementById('nilai').classList.contains('active')) return;
+        if (typeof Chart === 'undefined') {
+            document.getElementById('to12-caption').textContent = 'Grafik gagal dimuat (periksa koneksi internet).';
+            return;
+        }
+
+        const j = DATA.nilaiTO.jenis[st12.idx];
+        const rows = j.hasil.filter(h => cocokPeriode(h, st12.periode) && dalamPeriode(h, st12.dari, st12.sampai));
+        const labels = rows.map(h => labelTO(h, j));
+        let datasets = [];
+
+        if (st12.tampilan === 'TOTAL') {
+            datasets.push({
+                label: j.agregat === 'JUMLAH' ? 'Skor total' : 'Rata-rata',
+                data: rows.map(h => skorTotal(h, j)),
+                borderColor: '#004030', backgroundColor: '#004030',
+                pointStyle: 'circle'
+            });
+        } else {
+            j.subtes.forEach((s, i) => {
+                if (st12.off[s.key]) return;
+                const warna = WARNA_SERI[i % WARNA_SERI.length];   // warna mengikuti subtes
+                datasets.push({
+                    label: s.label,
+                    data: rows.map(h => h.nilai[s.key] !== undefined ? h.nilai[s.key] : null),
+                    borderColor: warna, backgroundColor: warna,
+                    pointStyle: BENTUK_TITIK[i % BENTUK_TITIK.length]
+                });
+            });
+            const aktif = j.subtes.filter(s => !st12.off[s.key]);
+            if (aktif.length === 1 && aktif[0].ambang !== null) {
+                datasets.push({
+                    label: 'Ambang batas ' + aktif[0].label,
+                    data: rows.map(() => aktif[0].ambang),
+                    borderColor: '#8a8a8a', backgroundColor: '#8a8a8a',
+                    borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 0
+                });
+            }
+        }
+
+        document.getElementById('to12-caption').textContent = !datasets.length
+            ? 'Pilih minimal satu subtes untuk menampilkan grafik.'
+            : (st12.tampilan === 'SUBTES' ? 'Arahkan kursor/ketuk titik untuk melihat detail nilai.' : '');
+
+        if (grafikTO) grafikTO.destroy();
+        grafikTO = new Chart(canvas, {
+            type: 'line',
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                spanGaps: true,
+                interaction: { mode: 'index', intersect: false },
+                elements: {
+                    line: { borderWidth: 2, tension: 0.25 },
+                    point: { radius: 4, hoverRadius: 6, borderWidth: 2, borderColor: '#ffffff', hitRadius: 12 }
+                },
+                plugins: {
+                    legend: {
+                        display: datasets.length > 1,
+                        position: 'bottom',
+                        labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, color: '#222', padding: 14 }
+                    },
+                    tooltip: {
+                        backgroundColor: '#ffffff', titleColor: '#004030', bodyColor: '#222',
+                        borderColor: '#dee2e6', borderWidth: 1, padding: 10, usePointStyle: true,
+                        callbacks: {
+                            title: items => {
+                                const h = rows[items[0].dataIndex];
+                                return labelTO(h, j) + (h.tanggal ? ' · ' + fmtTgl(h.tanggal) : '');
+                            },
+                            label: c => ` ${c.dataset.label}: ${fmtNilai(c.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: '#5f6b66', maxRotation: 30, autoSkip: true } },
+                    y: { grace: '5%', grid: { color: '#ececec' }, border: { display: false }, ticks: { color: '#5f6b66' } }
+                }
+            }
+        });
+    }
+
+    /* ---------- 5B. SELAIN KELAS 12: tabel dengan filter ---------- */
+    function renderNilaiReguler() {
+        const jenis = DATA.nilaiTO.jenis;
+        const j = jenis[stReg.idx];
+        const r = rentangBulan(j.hasil);
+        const periode = daftarPeriode(j);
+        const adaPer = periode.length > 1;
+        const namaTo = [...new Set(j.hasil.filter(h => cocokPeriode(h, stReg.periode)).map(h => labelTO(h, j)))];
+        const wadah = document.getElementById('wadah-nilai');
+
+        wadah.innerHTML = `
+            <div class="card filter-card border-0 shadow-sm p-3 mb-4 no-print">
+                <div class="row g-3 align-items-end">
+                    ${jenis.length > 1 ? `
+                    <div class="col-md-3">
+                        <label class="form-label" for="fr-jenis">Jenis TO</label>
+                        <select id="fr-jenis" class="form-select form-select-sm" onchange="pilihJenisReguler(this.value)">
+                            ${jenis.map((x, i) => `<option value="${i}" ${i === stReg.idx ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}
+                        </select>
+                    </div>` : ''}
+                    ${adaPer ? `
+                    <div class="col-md-3">
+                        <label class="form-label" for="fr-periode">Periode TO</label>
+                        <select id="fr-periode" class="form-select form-select-sm" onchange="ubahPeriodeReguler(this.value)">
+                            <option value="ALL">Semua periode</option>
+                            ${periode.map(p => `<option value="${esc(p)}" ${p === stReg.periode ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+                        </select>
+                    </div>` : ''}
+                    <div class="col-md-3">
+                        <label class="form-label" for="fr-nama">Nama TO</label>
+                        <select id="fr-nama" class="form-select form-select-sm" onchange="ubahFilterReguler()">
+                            <option value="ALL">Semua TO</option>
+                            ${namaTo.map(n => `<option value="${esc(n)}" ${n === stReg.namaTo ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="col-md-${jenis.length > 1 || adaPer ? 2 : 3}">
+                        <label class="form-label" for="fr-mapel">Mata pelajaran</label>
+                        <select id="fr-mapel" class="form-select form-select-sm" onchange="ubahFilterReguler()">
+                            <option value="ALL">Semua mapel</option>
+                            ${j.subtes.map(s => `<option value="${esc(s.key)}" ${s.key === stReg.mapel ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label" for="fr-dari">Dari bulan</label>
+                        <input type="month" id="fr-dari" class="form-control form-control-sm" min="${r.min}" max="${r.max}" value="${stReg.dari}" onchange="ubahFilterReguler()">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label" for="fr-sampai">Sampai bulan</label>
+                        <input type="month" id="fr-sampai" class="form-control form-control-sm" min="${r.min}" max="${r.max}" value="${stReg.sampai}" onchange="ubahFilterReguler()">
+                    </div>
+                    <div class="col-12 col-md-${jenis.length > 1 || adaPer ? 12 : 2} text-end">
+                        <button class="btn btn-secondary-custom btn-sm px-3" onclick="resetFilterReguler()"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3 mb-4" id="reg-tiles"></div>
+            <div class="card card-custom border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-dark-green mb-3"><i class="bi bi-table me-2"></i>Daftar Nilai ${esc(j.label)}</h5>
+                <div class="table-responsive" id="reg-tabel"></div>
+            </div>`;
+        perbaruiReguler();
+    }
+
+    function pilihJenisReguler(i) {
+        stReg = { idx: Number(i), periode: 'ALL', namaTo: 'ALL', mapel: 'ALL', dari: '', sampai: '' };
+        renderNilaiReguler();
+    }
+
+    function ubahPeriodeReguler(p) {
+        stReg.periode = p;
+        stReg.namaTo = 'ALL';
+        renderNilaiReguler();
+    }
+
+    function ubahFilterReguler() {
+        stReg.namaTo = document.getElementById('fr-nama').value;
+        stReg.mapel = document.getElementById('fr-mapel').value;
+        stReg.dari = document.getElementById('fr-dari').value;
+        stReg.sampai = document.getElementById('fr-sampai').value;
+        if (stReg.dari && stReg.sampai && stReg.dari > stReg.sampai) {
+            [stReg.dari, stReg.sampai] = [stReg.sampai, stReg.dari];
+            document.getElementById('fr-dari').value = stReg.dari;
+            document.getElementById('fr-sampai').value = stReg.sampai;
+        }
+        perbaruiReguler();
+    }
+
+    function resetFilterReguler() {
+        stReg = { idx: stReg.idx, periode: 'ALL', namaTo: 'ALL', mapel: 'ALL', dari: '', sampai: '' };
+        renderNilaiReguler();
+    }
+
+    function perbaruiReguler() {
+        const j = DATA.nilaiTO.jenis[stReg.idx];
+        const kolom = stReg.mapel === 'ALL' ? j.subtes : j.subtes.filter(s => s.key === stReg.mapel);
+        const rows = j.hasil.filter(h =>
+            cocokPeriode(h, stReg.periode) &&
+            dalamPeriode(h, stReg.dari, stReg.sampai) &&
+            (stReg.namaTo === 'ALL' || labelTO(h, j) === stReg.namaTo) &&
+            kolom.some(s => h.nilai[s.key] !== undefined));
+
+        // Tiles
+        const semuaNilai = [];
+        let maks = null;
+        rows.forEach(h => kolom.forEach(s => {
+            const v = h.nilai[s.key];
+            if (v === undefined) return;
+            semuaNilai.push(v);
+            if (!maks || v > maks.v) maks = { v, s: s.label };
+        }));
+        const rata = semuaNilai.length ? semuaNilai.reduce((a, b) => a + b, 0) / semuaNilai.length : null;
+        const tile = (label, value, sub) => `
+            <div class="col-md-4"><div class="card stat-tile border-0 shadow-sm p-3 h-100">
+                <div class="stat-label mb-1">${label}</div><div class="stat-value">${value}</div>
+                <div class="stat-sub mt-1">${sub || '&nbsp;'}</div></div></div>`;
+        document.getElementById('reg-tiles').innerHTML =
+            tile('Jumlah TO', rows.length, 'sesuai filter') +
+            tile('Rata-rata nilai', fmtNilai(rata), stReg.mapel === 'ALL' ? 'semua mapel' : esc(kolom[0] ? kolom[0].label : '')) +
+            tile('Nilai tertinggi', maks ? fmtNilai(maks.v) : '-', maks ? esc(maks.s) : '');
+
+        const tabel = document.getElementById('reg-tabel');
+        if (!rows.length) {
+            tabel.innerHTML = '<div class="alert alert-warning text-center my-2">Data nilai tidak ditemukan sesuai filter yang dipilih.</div>';
+            return;
+        }
+        const kolPer = daftarPeriode(j).length > 1;
+        tabel.innerHTML = `
+            <table class="table table-bordered table-hover align-middle text-center mb-0 tabel-nilai">
+                <thead class="table-light">
+                    <tr><th>No</th>${kolPer ? '<th>Periode</th>' : ''}<th>Tanggal</th><th class="text-start">Nama TO</th>
+                        ${kolom.map(s => `<th>${esc(s.label)}</th>`).join('')}
+                        ${kolom.length > 1 ? '<th>Rata-rata</th>' : ''}
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows.map((h, i) => {
+                        const v = kolom.map(s => h.nilai[s.key]).filter(x => x !== undefined);
+                        const avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+                        return `<tr>
+                            <td>${i + 1}</td>
+                            ${kolPer ? `<td class="text-nowrap small">${esc(h.periode) || '-'}</td>` : ''}
+                            <td class="text-nowrap">${fmtTgl(h.tanggal)}</td>
+                            <td class="text-start fw-semibold text-teal text-nowrap">${esc(h.namaTo)}</td>
+                            ${kolom.map(s => `<td>${fmtNilai(h.nilai[s.key])}</td>`).join('')}
+                            ${kolom.length > 1 ? `<td class="fw-bold">${fmtNilai(avg)}</td>` : ''}
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>`;
+    }
+
+    // ==========================================
+    // 6. PEMBAYARAN
+    // ==========================================
+    function renderPembayaran() {
+        const b = DATA.pembayaran;
+        const dariTrx = b.sumber === 'TRANSAKSI';      // angka utama dihitung dari sheet Transaksi
+        const ada = b.rows.length > 0 || dariTrx;
+        const riwayat = b.riwayat || [];
+        const tile = (icon, label, value, sub, warnaKiri) => `
+            <div class="col-6 col-lg-3"><div class="card stat-tile border-0 shadow-sm p-3 h-100" style="border-left-color:${warnaKiri} !important;">
+                <div class="stat-label mb-1"><i class="bi ${icon} me-1"></i>${label}</div>
+                <div class="stat-value">${value}</div><div class="stat-sub mt-1">${sub || '&nbsp;'}</div></div></div>`;
+        const lunas = ada && b.totalSisa === 0 && !b.sisaBelumDiisi;
+        const persen = b.totalBiaya ? Math.min(100, Math.round(b.totalDibayar / b.totalBiaya * 100)) : 0;
+        document.getElementById('bayar-tiles').innerHTML =
+            tile('bi-receipt', 'Biaya total', ada ? rupiah(b.totalBiaya) : '-',
+                dariTrx ? esc(b.program || '') : (ada ? b.rows.length + ' program' : 'Belum ada data'), '#4A9782') +
+            tile('bi-cash-coin', 'Sudah dibayar', ada ? rupiah(b.totalDibayar) : (riwayat.length ? rupiah(b.totalRiwayat) : '-'),
+                ada ? persen + '% dari biaya total' + (riwayat.length ? ' · ' + riwayat.length + 'x bayar' : '')
+                    : (riwayat.length ? riwayat.length + ' kali pembayaran' : ''), '#4A9782') +
+            tile(lunas ? 'bi-check-circle-fill' : 'bi-hourglass-split', 'Sisa tunggakan',
+                lunas ? '<span class="text-success">Lunas</span>' : (ada ? rupiah(b.totalSisa) : '-'),
+                b.lebihBayar ? 'Lebih bayar ' + rupiah(b.lebihBayar)
+                    : (b.sisaBelumDiisi ? b.sisaBelumDiisi + ' program belum diperbarui' : (lunas ? 'Terima kasih' : (ada ? 'Belum lunas' : ''))),
+                lunas || !ada ? '#0b6b3a' : '#a11b1b') +
+            tile('bi-calendar-check', 'Terakhir update', b.terakhirUpdate ? fmtTgl(b.terakhirUpdate) : '-',
+                b.terakhirUpdate ? (dariTrx ? 'pembayaran terakhir' : 'oleh bagian administrasi') : '', '#4A9782');
+
+        document.getElementById('bayar-persen').textContent = ada ? persen + '%' : '-';
+        document.getElementById('bayar-bar').style.width = persen + '%';
+        renderRiwayatBayar(riwayat, b.totalRiwayat);
+        // Rincian per program hanya dipakai bila belum ada transaksi (data ringkasan admin)
+        const wRincian = document.getElementById('wrap-rincian-bayar'), cRiwayat = document.getElementById('catatan-riwayat-bayar');
+        if (wRincian) wRincian.classList.toggle('d-none', dariTrx);
+        if (cRiwayat) cRiwayat.classList.toggle('d-none', !dariTrx);
+
+        document.getElementById('body-rincian').innerHTML = ada ? b.rows.map(x => {
+            let status;
+            if (x.sisa === null) status = '<span class="badge bg-secondary">Belum diperbarui</span>';
+            else if (x.sisa <= 0) status = '<span class="badge badge-status badge-hadir"><i class="bi bi-check-circle-fill me-1"></i>Lunas</span>';
+            else status = '<span class="badge badge-status badge-terlambat"><i class="bi bi-hourglass-split me-1"></i>Belum lunas</span>';
+            const sisa = x.sisa === null ? '-' : rupiah(Math.max(0, x.sisa)) +
+                (x.sisa < 0 ? `<div class="small text-success fw-normal">lebih bayar ${rupiah(-x.sisa)}</div>` : '');
+            const upd = x.terakhirUpdate ? fmtTgl(x.terakhirUpdate) + (x.jamUpdate ? ' ' + esc(x.jamUpdate) : '') : '-';
+            const dibayar = x.dibayar === null ? '-' : rupiah(x.dibayar);
+            return `<tr>
+                <td class="fw-semibold">${esc(x.program) || '-'}
+                    <div class="small text-muted fw-normal d-md-none">${x.kelas ? 'Kelas ' + esc(x.kelas) + ' · ' : ''}<span class="text-nowrap">${upd}</span></div>
+                    <div class="small text-muted fw-normal d-md-none text-nowrap">Biaya ${rupiah(x.biayaTotal)}</div>
+                    <div class="small text-muted fw-normal d-md-none text-nowrap">Dibayar ${dibayar}</div></td>
+                <td class="text-center d-none d-md-table-cell">${esc(x.kelas) || '-'}</td>
+                <td class="text-end text-nowrap d-none d-md-table-cell">${rupiah(x.biayaTotal)}</td>
+                <td class="text-end text-nowrap d-none d-md-table-cell">${dibayar}</td>
+                <td class="text-end text-nowrap fw-bold">${sisa}<div class="d-md-none mt-1 fw-normal">${status}</div></td>
+                <td class="text-center text-nowrap d-none d-md-table-cell">${upd}</td>
+                <td class="text-center d-none d-md-table-cell">${status}</td>
+            </tr>`;
+        }).join('') : kosong('Belum ada data pembayaran. Hubungi bagian administrasi bila ada pertanyaan.', 7);
+
+        const cat = document.getElementById('bayar-catatan');
+        cat.classList.toggle('d-none', !DATA.lembaga.catatanPembayaran);
+        cat.innerHTML = DATA.lembaga.catatanPembayaran
+            ? '<i class="bi bi-info-circle me-1 text-teal"></i>' + esc(DATA.lembaga.catatanPembayaran) : '';
+    }
+
+    /** Riwayat pembayaran per tanggal (sheet Transaksi). Kolom opsional hanya tampil bila ada isinya. */
+    function renderRiwayatBayar(riwayat, total) {
+        const wrap = document.getElementById('wrap-riwayat-bayar');
+        wrap.classList.toggle('d-none', !riwayat.length);
+        if (!riwayat.length) return;
+        const ada = f => riwayat.some(x => x[f] !== undefined && x[f] !== '');
+        const k = { kuitansi: ada('kuitansi'), program: ada('program'), jenis: ada('jenis'), cicilan: ada('cicilan'),
+                    sisa: ada('sisa'), penerima: ada('penerima'), ket: ada('keterangan') };
+        const md = 'd-none d-md-table-cell';
+        document.getElementById('riwayat-bayar-jumlah').textContent = '(' + riwayat.length + ' kali pembayaran)';
+        document.getElementById('head-riwayat-bayar').innerHTML = `<tr>
+            <th class="${md}">No</th><th>Tanggal</th>
+            ${k.kuitansi ? `<th class="${md}">No. Kuitansi</th>` : ''}
+            ${k.program ? `<th class="${md}">Program</th>` : ''}
+            ${k.jenis ? `<th class="${md}">Jenis</th>` : ''}
+            ${k.cicilan ? `<th class="${md}">Cicilan Ke</th>` : ''}
+            <th>Nominal Bayar</th>
+            ${k.sisa ? `<th class="${md}">Sisa Setelah Bayar</th>` : ''}
+            ${k.penerima ? `<th class="${md}">Penerima</th>` : ''}
+            ${k.ket ? `<th class="${md}">Keterangan</th>` : ''}</tr>`;
+        document.getElementById('body-riwayat-bayar').innerHTML = riwayat.map((x, i) => {
+            const detailHp = [x.kuitansi ? 'No. ' + esc(x.kuitansi) : '',
+                              x.jenis ? esc(x.jenis) + (x.cicilan ? ' (ke-' + esc(x.cicilan) + ')' : '') : (x.cicilan ? 'Pembayaran ke-' + esc(x.cicilan) : ''),
+                              x.program ? esc(x.program) : ''].filter(Boolean).join(' · ');
+            const sisaTeks = x.sisa === undefined || x.sisa === null ? '-' : rupiah(Math.max(0, x.sisa));
+            return `<tr>
+                <td class="text-center ${md}">${i + 1}</td>
+                <td><span class="text-nowrap">${x.tanggal ? fmtTgl(x.tanggal) : '-'}</span>${detailHp ? `<div class="small text-muted d-md-none">${detailHp}</div>` : ''}</td>
+                ${k.kuitansi ? `<td class="text-center text-nowrap ${md}">${esc(x.kuitansi) || '-'}</td>` : ''}
+                ${k.program ? `<td class="${md}">${esc(x.program) || '-'}</td>` : ''}
+                ${k.jenis ? `<td class="text-center ${md}">${esc(x.jenis) || '-'}</td>` : ''}
+                ${k.cicilan ? `<td class="text-center ${md}">${esc(x.cicilan) || '-'}</td>` : ''}
+                <td class="text-end text-nowrap fw-semibold">${rupiah(x.nominal)}${k.sisa ? `<div class="small text-muted fw-normal d-md-none">sisa ${sisaTeks}</div>` : ''}</td>
+                ${k.sisa ? `<td class="text-end text-nowrap ${md}">${sisaTeks}</td>` : ''}
+                ${k.penerima ? `<td class="${md}">${esc(x.penerima) || '-'}</td>` : ''}
+                ${k.ket ? `<td class="small ${md}">${esc(x.keterangan) || '-'}</td>` : ''}
+            </tr>`;
+        }).join('');
+        // baris total: kolom sebelum "Nominal Bayar" digabung
+        const sebelumMd = 1 + (k.kuitansi ? 1 : 0) + (k.program ? 1 : 0) + (k.jenis ? 1 : 0) + (k.cicilan ? 1 : 0);
+        const sesudahMd = (k.sisa ? 1 : 0) + (k.penerima ? 1 : 0) + (k.ket ? 1 : 0);
+        document.getElementById('foot-riwayat-bayar').innerHTML = `<tr class="table-light fw-bold">
+            <td colspan="${sebelumMd + 1}" class="text-end ${md}">Total dibayar</td>
+            <td class="text-end d-md-none">Total dibayar</td>
+            <td class="text-end text-nowrap">${rupiah(total)}</td>
+            ${sesudahMd ? `<td colspan="${sesudahMd}" class="${md}"></td>` : ''}</tr>`;
+    }
+</script>
+
 </body>
 </html>
